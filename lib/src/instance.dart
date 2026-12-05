@@ -5,7 +5,7 @@ part 'instance.g.dart';
 
 /// Represents an instance of the app.
 @freezed
-class Instance with _$Instance {
+abstract class Instance with _$Instance {
   /// Represents an instance of the app.
   factory Instance({
     /// The port of the grpc server.
