@@ -10,7 +10,6 @@
 ///
 /// void main() async {
 ///   WidgetsFlutterBinding.ensureInitialized();
-///   await windowManager.ensureInitialized();
 ///
 ///   if (await FlutterSingleInstance().isFirstInstance()) {
 ///     runApp(const MyApp());
@@ -45,8 +44,6 @@ import 'src/linux.dart';
 import 'src/macos.dart';
 import 'src/unsupported.dart';
 import 'src/windows.dart';
-
-export 'package:window_manager/window_manager.dart' show windowManager;
 
 /// Provides utilities for checking if this is the first instance of the app.
 /// Make sure to call `WidgetsFlutterBinding.ensureInitialized()` before using this class.
