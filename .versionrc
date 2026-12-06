@@ -10,9 +10,26 @@
             "section": "Bug Fixes"
         },
         {
+          "type": "build",
+          "scope": "deps",
+          "section": "Dependencies"
+        },
+        {
+          "type": "build",
+          "hidden": true
+        },
+        {
+          "type": "chore",
+          "hidden": true
+        },
+        {
+          "type": "ci",
+          "hidden": true
+        }
+        {
             "type": "ci",
             "hidden": true
-        }
+        }        
     ],
     "bumpFiles": [
         {
