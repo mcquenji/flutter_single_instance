@@ -2,6 +2,7 @@ analyzer:
   exclude:
     - example/**
     - lib/src/generated/**
+    - build/**
 
 linter:
   rules:

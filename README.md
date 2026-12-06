@@ -55,7 +55,6 @@ import 'package:flutter_single_instance/flutter_single_instance.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await windowManager.ensureInitialized();
 
   if (await FlutterSingleInstance().isFirstInstance()) {
     runApp(const MyApp());
@@ -72,6 +71,14 @@ void main() async {
   }
 }
 ```
+
+## Migrating to 2.0
+
+Version 2.0 upgrades the `window_manager` dependency to v0.7.x and is **breaking**:
+
+- The window_manager API has changed and **`windowManager` is no longer re-exported**. If your app used it directly, add `window_manager: ^0.7.2` to your `pubspec.yaml` and import it yourself. See the [window_manager docs](https://pub.dev/packages/window_manager).
+- **`windowManager.ensureInitialized()` is gone.** `window_manager` no longer requires initialization, so remove `await windowManager.ensureInitialized()` from your `main()` (if your app uses the non-legacy import of window_manager).
+- **Dart 3.14 / Flutter 3.50 required.** Bump your SDK constraint to `>=3.14.0 <4.0.0`.
 
 ## Web and other unsupported platforms
 

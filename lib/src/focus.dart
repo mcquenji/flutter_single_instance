@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_single_instance/flutter_single_instance.dart';
 import 'package:flutter_single_instance/src/generated/focus.pbgrpc.dart';
 import 'package:grpc/grpc.dart';
+import 'package:window_manager/window_manager.dart';
 
 /// Handles focus requests from other instances.
 class FocusService extends FocusServiceBase {
@@ -29,7 +30,7 @@ class FocusService extends FocusServiceBase {
 
     if (request.bringToFront) {
       try {
-        await windowManager.focus();
+        WindowManager.instance.getCurrent()?.focus();
 
         logger.finest('Window focused');
       } catch (e) {

@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.0.0](https://github.com/necodeIT/flutter_single_instance/compare/v1.7.0...v2.0.0) (Unreleased)
+
+
+### BREAKING CHANGES
+
+* `window_manager` is no longer re-exported by this package. Apps that use `windowManager` directly must add `window_manager` to their own `pubspec.yaml` and import it themselves. **See the README for upgrade instructions.**
+* The minimum supported Dart SDK is now **3.14** (Flutter 3.50), as required by `window_manager` v0.7.x.
+
+### Features
+
+* Upgrade `window_manager` to v0.7.2, which removes the need for the `ensureInitialized()` call and no longer bundles platform runner code.
+
+### Bug Fixes
+
+* Fix the example app, which referenced a missing `MyApp` class.
+
 ## [1.7.0](https://github.com/necodeIT/flutter_single_instance/compare/v1.6.1...v1.7.0) (2025-11-04)
 
 
