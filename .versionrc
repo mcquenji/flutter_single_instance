@@ -25,7 +25,7 @@
         {
           "type": "ci",
           "hidden": true
-        }
+        },
         {
             "type": "ci",
             "hidden": true
