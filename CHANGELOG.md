@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.0.0](https://github.com/mcquenji/flutter_single_instance/compare/v1.7.0...v2.0.0) (2026-12-09)
+
+### ⚠ BREAKING CHANGES
+
+* **deps:** bump window_manager to v0.7 ([#17](https://github.com/mcquenji/flutter_single_instance/issues/17))
+
+### Bug Fixes
+
+* file not found (folder doesn't exists) ([#16](https://github.com/mcquenji/flutter_single_instance/issues/16)) ([2e30863](https://github.com/mcquenji/flutter_single_instance/commit/2e30863e669bbb5d8e41eb68ace5a2cf046f8efb))
+
+### Dependencies
+
+* **deps:** bump window_manager to v0.7 ([#17](https://github.com/mcquenji/flutter_single_instance/issues/17)) ([cfc986b](https://github.com/mcquenji/flutter_single_instance/commit/cfc986b71d6d6096eaf29c986fa0ef903f97a25a))
+
 ## [1.7.0](https://github.com/necodeIT/flutter_single_instance/compare/v1.6.1...v1.7.0) (2025-11-04)
 
 
