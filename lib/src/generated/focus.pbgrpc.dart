@@ -25,6 +25,10 @@ class FocusServiceClient extends $grpc.Client {
       '/flutter_single_instance.FocusService/Focus',
       ($0.FocusRequest value) => value.writeToBuffer(),
       ($core.List<$core.int> value) => $0.FocusResponse.fromBuffer(value));
+  static final _$sendRequest = $grpc.ClientMethod<$0.InstanceRequest, $0.InstanceResponse>(
+      '/flutter_single_instance.FocusService/SendRequest',
+      ($0.InstanceRequest value) => value.writeToBuffer(),
+      ($core.List<$core.int> value) => $0.InstanceResponse.fromBuffer(value));
 
   FocusServiceClient($grpc.ClientChannel channel,
       {$grpc.CallOptions? options,
@@ -34,6 +38,10 @@ class FocusServiceClient extends $grpc.Client {
 
   $grpc.ResponseFuture<$0.FocusResponse> focus($0.FocusRequest request, {$grpc.CallOptions? options}) {
     return $createUnaryCall(_$focus, request, options: options);
+  }
+
+  $grpc.ResponseFuture<$0.InstanceResponse> sendRequest($0.InstanceRequest request, {$grpc.CallOptions? options}) {
+    return $createUnaryCall(_$sendRequest, request, options: options);
   }
 }
 
@@ -49,11 +57,23 @@ abstract class FocusServiceBase extends $grpc.Service {
         false,
         ($core.List<$core.int> value) => $0.FocusRequest.fromBuffer(value),
         ($0.FocusResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.InstanceRequest, $0.InstanceResponse>(
+        'SendRequest',
+        sendRequest_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.InstanceRequest.fromBuffer(value),
+        ($0.InstanceResponse value) => value.writeToBuffer()));
   }
 
   $async.Future<$0.FocusResponse> focus_Pre($grpc.ServiceCall call, $async.Future<$0.FocusRequest> request) async {
     return focus(call, await request);
   }
 
+  $async.Future<$0.InstanceResponse> sendRequest_Pre($grpc.ServiceCall call, $async.Future<$0.InstanceRequest> request) async {
+    return sendRequest(call, await request);
+  }
+
   $async.Future<$0.FocusResponse> focus($grpc.ServiceCall call, $0.FocusRequest request);
+  $async.Future<$0.InstanceResponse> sendRequest($grpc.ServiceCall call, $0.InstanceRequest request);
 }

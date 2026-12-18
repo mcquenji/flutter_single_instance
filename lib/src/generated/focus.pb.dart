@@ -142,12 +142,115 @@ class FocusResponse extends $pb.GeneratedMessage {
   void clearError() => clearField(2);
 }
 
+class InstanceRequest extends $pb.GeneratedMessage {
+  factory InstanceRequest({
+    $core.List<$core.int>? metadata,
+  }) {
+    final $result = create();
+    if (metadata != null) {
+      $result.metadata = metadata;
+    }
+    return $result;
+  }
+  InstanceRequest._() : super();
+  factory InstanceRequest.fromBuffer($core.List<$core.int> i, [$pb.ExtensionRegistry r = $pb.ExtensionRegistry.EMPTY]) => create()..mergeFromBuffer(i, r);
+  factory InstanceRequest.fromJson($core.String i, [$pb.ExtensionRegistry r = $pb.ExtensionRegistry.EMPTY]) => create()..mergeFromJson(i, r);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(_omitMessageNames ? '' : 'InstanceRequest', package: const $pb.PackageName(_omitMessageNames ? '' : 'flutter_single_instance'), createEmptyInstance: create)
+    ..a<$core.List<$core.int>>(1, _omitFieldNames ? '' : 'metadata', $pb.PbFieldType.OY)
+    ..hasRequiredFields = false
+  ;
+
+  @$core.Deprecated(
+  'Using this can add significant overhead to your binary. '
+  'Use [GeneratedMessageGenericExtensions.deepCopy] instead. '
+  'Will be removed in next major version')
+  InstanceRequest clone() => InstanceRequest()..mergeFromMessage(this);
+  @$core.Deprecated(
+  'Using this can add significant overhead to your binary. '
+  'Use [GeneratedMessageGenericExtensions.rebuild] instead. '
+  'Will be removed in next major version')
+  InstanceRequest copyWith(void Function(InstanceRequest) updates) => super.copyWith((message) => updates(message as InstanceRequest)) as InstanceRequest;
+
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static InstanceRequest create() => InstanceRequest._();
+  InstanceRequest createEmptyInstance() => create();
+  static $pb.PbList<InstanceRequest> createRepeated() => $pb.PbList<InstanceRequest>();
+  @$core.pragma('dart2js:noInline')
+  static InstanceRequest getDefault() => _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<InstanceRequest>(create);
+  static InstanceRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.List<$core.int> get metadata => $_getN(0);
+  @$pb.TagNumber(1)
+  set metadata($core.List<$core.int> v) { $_setBytes(0, v); }
+  @$pb.TagNumber(1)
+  $core.bool hasMetadata() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearMetadata() => clearField(1);
+}
+
+class InstanceResponse extends $pb.GeneratedMessage {
+  factory InstanceResponse({
+    $core.List<$core.int>? data,
+  }) {
+    final $result = create();
+    if (data != null) {
+      $result.data = data;
+    }
+    return $result;
+  }
+  InstanceResponse._() : super();
+  factory InstanceResponse.fromBuffer($core.List<$core.int> i, [$pb.ExtensionRegistry r = $pb.ExtensionRegistry.EMPTY]) => create()..mergeFromBuffer(i, r);
+  factory InstanceResponse.fromJson($core.String i, [$pb.ExtensionRegistry r = $pb.ExtensionRegistry.EMPTY]) => create()..mergeFromJson(i, r);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(_omitMessageNames ? '' : 'InstanceResponse', package: const $pb.PackageName(_omitMessageNames ? '' : 'flutter_single_instance'), createEmptyInstance: create)
+    ..a<$core.List<$core.int>>(1, _omitFieldNames ? '' : 'data', $pb.PbFieldType.OY)
+    ..hasRequiredFields = false
+  ;
+
+  @$core.Deprecated(
+  'Using this can add significant overhead to your binary. '
+  'Use [GeneratedMessageGenericExtensions.deepCopy] instead. '
+  'Will be removed in next major version')
+  InstanceResponse clone() => InstanceResponse()..mergeFromMessage(this);
+  @$core.Deprecated(
+  'Using this can add significant overhead to your binary. '
+  'Use [GeneratedMessageGenericExtensions.rebuild] instead. '
+  'Will be removed in next major version')
+  InstanceResponse copyWith(void Function(InstanceResponse) updates) => super.copyWith((message) => updates(message as InstanceResponse)) as InstanceResponse;
+
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static InstanceResponse create() => InstanceResponse._();
+  InstanceResponse createEmptyInstance() => create();
+  static $pb.PbList<InstanceResponse> createRepeated() => $pb.PbList<InstanceResponse>();
+  @$core.pragma('dart2js:noInline')
+  static InstanceResponse getDefault() => _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<InstanceResponse>(create);
+  static InstanceResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.List<$core.int> get data => $_getN(0);
+  @$pb.TagNumber(1)
+  set data($core.List<$core.int> v) { $_setBytes(0, v); }
+  @$pb.TagNumber(1)
+  $core.bool hasData() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearData() => clearField(1);
+}
+
 class FocusServiceApi {
   $pb.RpcClient _client;
   FocusServiceApi(this._client);
 
   $async.Future<FocusResponse> focus($pb.ClientContext? ctx, FocusRequest request) =>
     _client.invoke<FocusResponse>(ctx, 'FocusService', 'Focus', request, FocusResponse())
+  ;
+  $async.Future<InstanceResponse> sendRequest($pb.ClientContext? ctx, InstanceRequest request) =>
+    _client.invoke<InstanceResponse>(ctx, 'FocusService', 'SendRequest', request, InstanceResponse())
   ;
 }
 

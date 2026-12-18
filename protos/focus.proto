@@ -4,6 +4,7 @@ package flutter_single_instance;
 
 service FocusService {
   rpc Focus(FocusRequest) returns (FocusResponse) {}
+  rpc SendRequest(InstanceRequest) returns (InstanceResponse) {}
 }
 
 message FocusRequest {
@@ -14,4 +15,12 @@ message FocusRequest {
 message FocusResponse {
   bool success = 1;
   string error = 2;
+}
+
+message InstanceRequest {
+  bytes metadata = 1;
+}
+
+message InstanceResponse {
+  bytes data = 1;
 }

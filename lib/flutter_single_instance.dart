@@ -109,6 +109,13 @@ abstract class FlutterSingleInstance {
   /// ```
   static FutureOr<void> Function(Map<String, dynamic>)? onFocus;
 
+  /// Handles JSON requests independently of [onFocus].
+  ///
+  /// Validate untrusted input before acting on it. The local RPC server does
+  /// not authenticate callers. Leave this unset to reject requests.
+  static FutureOr<Map<String, dynamic>> Function(Map<String, dynamic>)?
+      onRequest;
+
   /// Retrieves the process name of the given [pid].
   /// Returns [null] if the process does not exist.
   Future<String?> getProcessName(int pid);
@@ -187,6 +194,9 @@ abstract class FlutterSingleInstance {
       return true;
     }
 
+    // A failed lookup must not leave a previously discovered peer active.
+    _instance = null;
+
     final pidFile = await getPidFile(processName);
     if (pidFile == null) {
       logger.finest("Failed to get pid file, assuming first instance");
@@ -226,9 +236,6 @@ abstract class FlutterSingleInstance {
       // Write the instance to the pid file.
       await pidFile.writeAsString(jsonEncode(instance.toJson()));
 
-      // Reset the instance.
-      _instance = null;
-
       logger.finest("Activated $instance at ${pidFile.path}");
       return true;
     }
@@ -267,6 +274,43 @@ abstract class FlutterSingleInstance {
     logger.finest("RPC server started on port ${_server!.port}");
 
     return _server!.port!;
+  }
+
+  /// Sends a JSON object to the instance discovered by [isFirstInstance].
+  ///
+  /// Returns the JSON object produced by [onRequest] without focusing a window.
+  /// Throws [GrpcError] if no peer was discovered or on RPC
+  /// failure, including an absent handler or an expired deadline. A timeout
+  /// does not undo work already started by the handler.
+  Future<Map<String, dynamic>> request(
+    Map<String, dynamic> metadata, {
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    final peer = _instance;
+    if (peer == null || _server != null) {
+      throw GrpcError.unavailable('No running peer discovered');
+    }
+    if (timeout <= Duration.zero) {
+      throw ArgumentError.value(timeout, 'timeout', 'Must be positive');
+    }
+    final channel = ClientChannel(
+      address,
+      port: peer.port,
+      options: const ChannelOptions(credentials: ChannelCredentials.insecure()),
+    );
+    try {
+      final response = await FocusServiceClient(channel).sendRequest(
+        InstanceRequest(metadata: utf8.encode(jsonEncode(metadata))),
+        options: CallOptions(timeout: timeout),
+      );
+      final data = jsonDecode(utf8.decode(response.data));
+      if (data is! Map<String, dynamic>) {
+        throw const FormatException('Expected a JSON object');
+      }
+      return data;
+    } finally {
+      await channel.shutdown();
+    }
   }
 
   /// Focuses the running instance of the app and returns `null` if the operation was successful or an error message if it failed.
