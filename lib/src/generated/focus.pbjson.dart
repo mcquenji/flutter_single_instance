@@ -41,10 +41,35 @@ final $typed_data.Uint8List focusResponseDescriptor = $convert.base64Decode(
     'Cg1Gb2N1c1Jlc3BvbnNlEhgKB3N1Y2Nlc3MYASABKAhSB3N1Y2Nlc3MSFAoFZXJyb3IYAiABKA'
     'lSBWVycm9y');
 
+@$core.Deprecated('Use instanceRequestDescriptor instead')
+const InstanceRequest$json = {
+  '1': 'InstanceRequest',
+  '2': [
+    {'1': 'metadata', '3': 1, '4': 1, '5': 12, '10': 'metadata'},
+  ],
+};
+
+/// Descriptor for `InstanceRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List instanceRequestDescriptor = $convert.base64Decode(
+    'Cg9JbnN0YW5jZVJlcXVlc3QSGgoIbWV0YWRhdGEYASABKAxSCG1ldGFkYXRh');
+
+@$core.Deprecated('Use instanceResponseDescriptor instead')
+const InstanceResponse$json = {
+  '1': 'InstanceResponse',
+  '2': [
+    {'1': 'data', '3': 1, '4': 1, '5': 12, '10': 'data'},
+  ],
+};
+
+/// Descriptor for `InstanceResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List instanceResponseDescriptor = $convert.base64Decode(
+    'ChBJbnN0YW5jZVJlc3BvbnNlEhIKBGRhdGEYASABKAxSBGRhdGE=');
+
 const $core.Map<$core.String, $core.dynamic> FocusServiceBase$json = {
   '1': 'FocusService',
   '2': [
     {'1': 'Focus', '2': '.flutter_single_instance.FocusRequest', '3': '.flutter_single_instance.FocusResponse', '4': {}},
+    {'1': 'SendRequest', '2': '.flutter_single_instance.InstanceRequest', '3': '.flutter_single_instance.InstanceResponse', '4': {}},
   ],
 };
 
@@ -52,10 +77,14 @@ const $core.Map<$core.String, $core.dynamic> FocusServiceBase$json = {
 const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>> FocusServiceBase$messageJson = {
   '.flutter_single_instance.FocusRequest': FocusRequest$json,
   '.flutter_single_instance.FocusResponse': FocusResponse$json,
+  '.flutter_single_instance.InstanceRequest': InstanceRequest$json,
+  '.flutter_single_instance.InstanceResponse': InstanceResponse$json,
 };
 
 /// Descriptor for `FocusService`. Decode as a `google.protobuf.ServiceDescriptorProto`.
 final $typed_data.Uint8List focusServiceDescriptor = $convert.base64Decode(
     'CgxGb2N1c1NlcnZpY2USWAoFRm9jdXMSJS5mbHV0dGVyX3NpbmdsZV9pbnN0YW5jZS5Gb2N1c1'
-    'JlcXVlc3QaJi5mbHV0dGVyX3NpbmdsZV9pbnN0YW5jZS5Gb2N1c1Jlc3BvbnNlIgA=');
+    'JlcXVlc3QaJi5mbHV0dGVyX3NpbmdsZV9pbnN0YW5jZS5Gb2N1c1Jlc3BvbnNlIgASZAoLU2Vu'
+    'ZFJlcXVlc3QSKC5mbHV0dGVyX3NpbmdsZV9pbnN0YW5jZS5JbnN0YW5jZVJlcXVlc3QaKS5mbH'
+    'V0dGVyX3NpbmdsZV9pbnN0YW5jZS5JbnN0YW5jZVJlc3BvbnNlIgA=');
 

@@ -80,6 +80,32 @@ Version 2.0 upgrades the `window_manager` dependency to v0.7.x and is **breaking
 - **`windowManager.ensureInitialized()` is gone.** `window_manager` no longer requires initialization, so remove `await windowManager.ensureInitialized()` from your `main()` (if your app uses the non-legacy import of window_manager).
 - **Dart 3.14 / Flutter 3.50 required.** Bump your SDK constraint to `>=3.14.0 <4.0.0`.
 
+## Request a reply without focusing the window
+
+Use a separate request when the launcher needs a result from the running app.
+Both the request and the reply must be JSON objects.
+
+```dart
+final instance = FlutterSingleInstance();
+if (await instance.isFirstInstance()) {
+  FlutterSingleInstance.onRequest = (metadata) async {
+    return {'pong': metadata['ping']};
+  };
+} else {
+  final reply = await instance.request(
+    {'ping': 42},
+    timeout: const Duration(seconds: 5),
+  );
+  print(reply['pong']); // 42
+}
+```
+
+The local server does not authenticate callers. Validate input and limit what
+the handler can do. An older server or a missing handler returns the gRPC
+`UNIMPLEMENTED` status. Handler failures return `INTERNAL`. The default timeout
+is 30 seconds. A timeout can leave work in progress. The client never retries
+the request or falls back to `focus()`.
+
 ## Web and other unsupported platforms
 
 You can safely use this package in web and other unsupported platforms. It will always return `true` for `isFirstInstance` method.
