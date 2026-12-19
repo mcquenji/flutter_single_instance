@@ -87,3 +87,35 @@ You can safely use this package in web and other unsupported platforms. It will 
 ## Limitations
 
 - ~~Currently this package does not provide a way to bring the existing instance to the front. If you have any ideas on how to achieve this, please open an issue or a pull request.~~ This limitation has been resolved in version 1.2.0.
+
+## Deferred listening
+
+Use this opt-in alternative to `isFirstInstance()` when some launches
+only need exclusive access. Use the same discovery API across launches.
+
+```dart
+final instance = FlutterSingleInstance();
+if (!await instance.acquire(timeout: const Duration(seconds: 30))) {
+  final error = await instance.focus({'action': 'open'}, false);
+  exit(error == null ? 0 : 1);
+}
+
+await initializeApplication();
+if (shortLived) {
+  await runCommandAndCleanUp();
+  exit(0);
+}
+await instance.listen(onFocus: handleFocus);
+```
+
+Call `stopListening()` before shutdown. Ownership lasts until process exit,
+including cleanup. A competing launch waits for publication or acquires
+ownership after the previous process exits. Set `allowTakeover: false` to
+reject the latter after waiting. A timeout raises `TimeoutException` before
+sending any payload. Discovery never retries a dispatched call. A lost reply
+does not establish whether the handler ran.
+
+Only the owner may publish, once. A deferred listener reports failed focus
+callbacks to the sender. The legacy API keeps its original behavior. Old
+clients cannot participate in the deferred protocol. The local endpoint
+does not authenticate its callers.

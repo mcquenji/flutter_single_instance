@@ -40,6 +40,7 @@ import 'package:grpc/grpc.dart';
 import 'package:logging/logging.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'src/instance_lease.dart';
 import 'src/linux.dart';
 import 'src/macos.dart';
 import 'src/unsupported.dart';
@@ -109,6 +110,83 @@ abstract class FlutterSingleInstance {
   /// ```
   static FutureOr<void> Function(Map<String, dynamic>)? onFocus;
 
+  InstanceLease? _lease;
+  Future<bool>? _acquisition;
+  bool _stopping = false;
+  Future<void>? _publication;
+
+  /// Claims the instance without starting an RPC server.
+  ///
+  /// Returns true for the owner and false for a published peer. A busy owner
+  /// may finish without listening. Set [allowTakeover] to false to fail with
+  /// [TimeoutException] instead of becoming the owner after waiting.
+  /// Call once per process, instead of [isFirstInstance]. Never retry a
+  /// dispatched request on a different instance.
+  Future<bool> acquire({
+    Duration timeout = const Duration(seconds: 30),
+    bool allowTakeover = true,
+  }) async {
+    if (debugMode) return true;
+    if (_acquisition != null || _isFirstInstance != null || _locker != null) {
+      throw StateError('Instance discovery already started');
+    }
+    return _acquisition = _acquire(timeout, allowTakeover);
+  }
+
+  Future<bool> _acquire(Duration timeout, bool allowTakeover) async {
+    _instance = null;
+    final name = processName ?? await getProcessName(pid);
+    if (name == null) throw StateError('Unknown process name');
+    final file = await getPidFile(name);
+    if (file == null) return true;
+    final lease = await InstanceLease.acquire(
+      file,
+      timeout,
+      allowTakeover: allowTakeover,
+    );
+    final peer = lease.peer;
+    if (peer != null) {
+      _instance = Instance.fromJson(jsonDecode(peer) as Map<String, dynamic>);
+      return false;
+    }
+    _lease = lease;
+    return true;
+  }
+
+  /// Installs handlers and publishes the owner acquired by [acquire].
+  /// Short-lived owners simply exit without calling this method.
+  Future<void> listen({
+    required FutureOr<void> Function(Map<String, dynamic>) onFocus,
+  }) async {
+    if (debugMode) return;
+    final acquisition = _acquisition;
+    if (acquisition == null ||
+        !await acquisition ||
+        _publication != null ||
+        _stopping) {
+      throw StateError('Only an unpublished owner can listen');
+    }
+    final lease = _lease;
+    if (lease == null) return; // Debug or unsupported platform.
+    FlutterSingleInstance.onFocus = onFocus;
+    await (_publication = _publish(lease));
+  }
+
+  Future<void> _publish(InstanceLease lease) async {
+    final instance = Instance(pid: pid, port: await startRpcServer());
+    await lease.publish(jsonEncode(instance.toJson()));
+  }
+
+  /// Withdraws the endpoint at shutdown. The lock lasts until process exit.
+  Future<void> stopListening() async {
+    if (_acquisition == null || _stopping) return;
+    _stopping = true;
+    final publication = _publication;
+    if (publication == null) return;
+    await publication;
+    await _lease!.withdraw();
+  }
+
   /// Retrieves the process name of the given [pid].
   /// Returns [null] if the process does not exist.
   Future<String?> getProcessName(int pid);
@@ -130,6 +208,7 @@ abstract class FlutterSingleInstance {
     int maxRetries = 1,
     Duration retryInterval = const Duration(milliseconds: 1000),
   }) async {
+    if (_acquisition != null) throw StateError('Already using acquire()');
     if (_isFirstInstance != null) {
       return _isFirstInstance!;
     }
@@ -253,7 +332,9 @@ abstract class FlutterSingleInstance {
     logger.finest("Starting RPC server");
 
     _server = Server.create(
-      services: [FocusService()],
+      services: [
+        FocusService(accepting: _lease == null ? null : () => !_stopping),
+      ],
       codecRegistry: CodecRegistry(
         codecs: const [
           GzipCodec(),
