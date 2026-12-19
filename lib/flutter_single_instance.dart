@@ -40,10 +40,23 @@ import 'package:grpc/grpc.dart';
 import 'package:logging/logging.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'src/instance_lease.dart';
 import 'src/linux.dart';
 import 'src/macos.dart';
 import 'src/unsupported.dart';
 import 'src/windows.dart';
+
+/// Result of [FlutterSingleInstance.acquire].
+enum InstanceAcquisition {
+  /// This process acquired ownership immediately.
+  acquired,
+
+  /// This process acquired ownership after waiting for the discovery lock.
+  acquiredAfterWaiting,
+
+  /// Another instance is listening. Send requests to that instance.
+  existing,
+}
 
 /// Provides utilities for checking if this is the first instance of the app.
 /// Make sure to call `WidgetsFlutterBinding.ensureInitialized()` before using this class.
@@ -72,7 +85,6 @@ abstract class FlutterSingleInstance {
   Server? _server;
   Instance? _instance;
   Future<bool>? _isFirstInstance;
-  RandomAccessFile? _locker;
 
   /// Logger for this class.
   @protected
@@ -109,6 +121,94 @@ abstract class FlutterSingleInstance {
   /// ```
   static FutureOr<void> Function(Map<String, dynamic>)? onFocus;
 
+  InstanceLease? _lease;
+  Future<InstanceAcquisition>? _acquisition;
+  bool _stopping = false;
+  Future<void>? _publication;
+
+  /// Claims the instance without starting an RPC server.
+  ///
+  /// Call once per process, instead of [isFirstInstance]. The caller decides
+  /// whether to continue after waiting. Throws [TimeoutException] only when
+  /// the discovery lock remains busy past [timeout].
+  Future<InstanceAcquisition> acquire({
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    if (debugMode || this is Unsupported) return InstanceAcquisition.acquired;
+    if (_acquisition != null ||
+        _isFirstInstance != null ||
+        _lease != null ||
+        _stopping) {
+      throw StateError('Instance discovery already started');
+    }
+    return _acquisition = _acquire(timeout);
+  }
+
+  Future<InstanceAcquisition> _acquire(Duration timeout) async {
+    final name = processName ?? await getProcessName(pid);
+    if (name == null) throw StateError('Unknown process name');
+    return _discover(name, timeout);
+  }
+
+  Future<InstanceAcquisition> _discover(String name, Duration timeout) async {
+    // Never reuse a previously discovered port after a failed lookup.
+    _instance = null;
+    final file = await getPidFile(name);
+    if (file == null) return InstanceAcquisition.acquired;
+    await file.parent.create(recursive: true);
+    final lease = await InstanceLease.acquire(file, timeout);
+    final peer = lease.peer;
+    if (peer != null) {
+      _instance = Instance.fromJson(jsonDecode(peer) as Map<String, dynamic>);
+      return InstanceAcquisition.existing;
+    }
+    _lease = lease;
+    return lease.waited
+        ? InstanceAcquisition.acquiredAfterWaiting
+        : InstanceAcquisition.acquired;
+  }
+
+  /// Installs handlers and publishes the owner acquired by [acquire].
+  /// Omit the handlers for ordinary window activation. Short-lived owners
+  /// simply exit without calling this method.
+  Future<void> listen({
+    FutureOr<void> Function(Map<String, dynamic>)? onFocus,
+  }) async {
+    if (debugMode || this is Unsupported) return;
+    final acquisition = _acquisition;
+    if (acquisition == null ||
+        await acquisition == InstanceAcquisition.existing ||
+        _publication != null ||
+        _stopping) {
+      throw StateError('Only an unpublished owner can listen');
+    }
+    if (onFocus != null) FlutterSingleInstance.onFocus = onFocus;
+    await _startListening();
+  }
+
+  Future<void> _startListening() async {
+    final lease = _lease;
+    if (lease == null) return;
+    if (_stopping) throw StateError('Instance is shutting down');
+    await (_publication = _publish(lease));
+  }
+
+  Future<void> _publish(InstanceLease lease) async {
+    final instance = Instance(pid: pid, port: await startRpcServer());
+    await lease.publish(jsonEncode(instance.toJson()));
+  }
+
+  /// Permanently rejects new calls and withdraws discovery. The transport
+  /// and ownership stay alive until process exit so cleanup can finish.
+  Future<void> beginShutdown() async {
+    if (_stopping) return;
+    _stopping = true;
+    final publication = _publication;
+    if (publication == null) return;
+    await publication;
+    await _lease!.withdraw();
+  }
+
   /// Retrieves the process name of the given [pid].
   /// Returns [null] if the process does not exist.
   Future<String?> getProcessName(int pid);
@@ -120,7 +220,7 @@ abstract class FlutterSingleInstance {
   /// If another instance is running, its information will be stored in [_instance] for use by
   /// [focus].
   ///
-  /// [maxRetries] specifies the maximum number of attempts until this instance ultimately reports as a subsequent one. 
+  /// [maxRetries] specifies the maximum number of attempts until this instance ultimately reports as a subsequent one.
   /// If set to `1` (default) this instance immediately reports as subsequent if another instance is already running.
   /// [retryInterval] specifies the interval between retries (defaults to `1000` milliseconds).
   ///
@@ -130,6 +230,7 @@ abstract class FlutterSingleInstance {
     int maxRetries = 1,
     Duration retryInterval = const Duration(milliseconds: 1000),
   }) async {
+    if (_acquisition != null) throw StateError('Already using acquire()');
     if (_isFirstInstance != null) {
       return _isFirstInstance!;
     }
@@ -182,56 +283,23 @@ abstract class FlutterSingleInstance {
   /// Activates the first instance of the app and writes a pid file to the temp directory.
   @protected
   Future<bool> activateInstance(String processName) async {
-    if (_locker != null) {
-      logger.finest("Already activated instance, returning true");
-      return true;
-    }
+    if (_lease != null) return true;
 
-    final pidFile = await getPidFile(processName);
-    if (pidFile == null) {
-      logger.finest("Failed to get pid file, assuming first instance");
-      return true;
-    }
-
-    // Try to lock the file, if it fails, another instance is running.
+    // Keep retry timing and the boolean result of isFirstInstance(). Only
+    // the advanced API waits for publication within a single attempt.
     try {
-      final file = File(pidFile.path + ".lock");
-      await file.create(recursive: true);
-      final locker = await file.open(mode: FileMode.write);
-      _locker = await locker.lock();
-    } catch (_) {}
-
-    if (_locker == null) {
-      // Another instance is running, try to read the pid file.
-      try {
-        final data = await pidFile.readAsString();
-        final json = jsonDecode(data);
-
-        _instance = Instance.fromJson(json);
-
-        logger.finest("Failed to lock pid file, reporting as second instance");
-      } catch (e, s) {
-        logger.finest(
-            "Pid file is wrong format, reporting as second instance", e, s);
-      }
-
+      final result = await _discover(processName, Duration.zero);
+      if (result == InstanceAcquisition.existing) return false;
+    } on Exception catch (error, stack) {
+      logger.finest('Instance discovery failed', error, stack);
       return false;
-    } else {
-      // This is the first instance, create a new instance and write it to the pid file.
-      final instance = Instance(
-        pid: pid,
-        port: await startRpcServer(),
-      );
-
-      // Write the instance to the pid file.
-      await pidFile.writeAsString(jsonEncode(instance.toJson()));
-
-      // Reset the instance.
-      _instance = null;
-
-      logger.finest("Activated $instance at ${pidFile.path}");
-      return true;
+    } on TypeError catch (error, stack) {
+      // A peer may have published malformed JSON.
+      logger.finest('Invalid instance record', error, stack);
+      return false;
     }
+    await _startListening();
+    return true;
   }
 
   /// Returns the pid file.
@@ -253,7 +321,12 @@ abstract class FlutterSingleInstance {
     logger.finest("Starting RPC server");
 
     _server = Server.create(
-      services: [FocusService()],
+      services: [
+        FocusService(
+          accepting: () => !_stopping,
+          strictFocus: _acquisition != null,
+        ),
+      ],
       codecRegistry: CodecRegistry(
         codecs: const [
           GzipCodec(),
