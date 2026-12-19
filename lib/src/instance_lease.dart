@@ -8,7 +8,7 @@ import 'dart:io';
 /// another descriptor for the same file can release all the process's locks.
 /// Windows requires each unlock to match the exact range acquired.
 class InstanceLease {
-  InstanceLease._(this._file, this._handle, this.peer);
+  InstanceLease._(this._file, this._handle, this.peer, this.waited);
 
   final File _file;
   final RandomAccessFile _handle;
@@ -16,27 +16,21 @@ class InstanceLease {
   /// A snapshot read under the discovery lock, or null for the local owner.
   final String? peer;
 
+  /// Whether another process held the discovery lock on the first attempt.
+  final bool waited;
+
   /// Acquires exclusive startup rights or reads the published endpoint once.
-  static Future<InstanceLease> acquire(
-    File file,
-    Duration timeout, {
-    required bool allowTakeover,
-  }) async {
+  static Future<InstanceLease> acquire(File file, Duration timeout) async {
     final handle = await File('${file.path}.lock').open(mode: FileMode.append);
     var retained = false;
     try {
       final waited = await _enter(handle, timeout);
       if (!await _tryLock(handle, FileLock.shared, 1)) {
-        return InstanceLease._(file, handle, await file.readAsString());
+        return InstanceLease._(file, handle, await file.readAsString(), waited);
       }
       await handle.unlock(1, 2);
-      if (waited && !allowTakeover) {
-        throw TimeoutException(
-          'The previous instance did not publish an endpoint',
-        );
-      }
       retained = true;
-      return InstanceLease._(file, handle, null);
+      return InstanceLease._(file, handle, null, waited);
     } finally {
       if (!retained) await handle.close();
     }
